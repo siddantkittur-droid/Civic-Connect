@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  h1, h2, h3 {
+    font-family: 'Manrope', 'Inter', sans-serif;
+  }
+}
+
+/* Leaflet map fixups */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+  padding: 4px;
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+}
+
+/* Custom map marker transitions */
+.custom-civic-marker:hover {
+  transform: scale(1.15);
+  z-index: 9999 !important;
+}

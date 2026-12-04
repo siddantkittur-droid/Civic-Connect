@@ -1,0 +1,6 @@
+{
+  "name": "CivicConnect",
+  "description": "AI-Powered Smart Public Grievance and Civic Issue Reporting System for Indian Municipalities and Citizens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
