@@ -66,7 +66,7 @@ export const GovResearchSection: React.FC = () => {
 
           <p className="text-xs text-slate-500 italic">
             * Note: The statistics below represent official published research from Government of India departments
-            and serve as public context; they are not CivicConnect operational figures.
+            and serve as public context; they are not Public Grievance and Civic Issue Reporting System operational figures.
           </p>
         </div>
 

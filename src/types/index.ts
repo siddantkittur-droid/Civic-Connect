@@ -19,13 +19,25 @@ export type ComplaintStatus =
   | 'Resolved'
   | 'Rejected';
 
+export type LocationSource = 'gps' | 'manual';
+
 export interface ComplaintLocation {
   lat: number;
   lng: number;
   address: string;
+  formattedAddress?: string;
+  buildingOrStreet?: string;
+  locality?: string;
+  villageOrTown?: string;
   ward: string;
   city: string;
+  district?: string;
+  state?: string;
   pincode?: string;
+  country?: string;
+  accuracyMeters?: number | null;
+  source?: LocationSource;
+  capturedAt?: string;
 }
 
 export interface ComplaintTimelineEvent {
@@ -84,15 +96,47 @@ export interface Department {
   description: string;
 }
 
+export type NotificationPreference = 'email' | 'sms' | 'both';
+export type NotificationChannel = 'email' | 'sms' | 'in_app';
+export type NotificationDeliveryStatus = 'Pending' | 'Sent' | 'Failed';
+
+export interface ComplaintNotificationRecord {
+  id: string;
+  complaintId: string;
+  userId: string;
+  resolutionEventId: string;
+  notificationType: NotificationChannel;
+  recipientMasked: string;
+  deliveryStatus: NotificationDeliveryStatus;
+  providerName?: string;
+  providerMessageId?: string | null;
+  failureReason?: string | null;
+  createdAt: string;
+  sentAt?: string | null;
+  complaintTitle?: string;
+  complaintCategory?: string;
+  complaintLocation?: string;
+  resolvedAt?: string;
+  hasFeedback?: boolean;
+}
+
 export interface UserProfile {
   id: string;
+  uid: string;
   name: string;
   email: string;
   phone: string;
   role: 'citizen' | 'admin' | 'officer';
+  authProvider: 'google' | 'phone';
+  profileCompleted: boolean;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  notificationPreference?: NotificationPreference;
   departmentId?: string;
   city: string;
   ward?: string;
+  createdAt?: string;
 }
 
 export type SupportedLanguage = 'en' | 'kn' | 'hi';
+

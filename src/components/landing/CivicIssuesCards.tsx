@@ -148,7 +148,7 @@ export const CivicIssuesCards: React.FC = () => {
           
           <p className="text-slate-600 text-base sm:text-lg">
             Unaddressed minor civic issues rapidly snowball into safety hazards and traffic gridlocks.
-            CivicConnect empowers you to trigger immediate municipal accountability.
+            The Public Grievance and Civic Issue Reporting System empowers you to trigger immediate municipal accountability.
           </p>
         </div>
 

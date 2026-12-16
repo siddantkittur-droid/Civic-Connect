@@ -15,14 +15,19 @@ export const Footer: React.FC = () => {
           {/* Brand & Purpose */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F28C28] via-[#10243A] to-[#16A36A] p-[2px]">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F28C28] via-[#10243A] to-[#16A36A] p-[2px] shrink-0">
                 <div className="w-full h-full bg-[#071626] rounded-[10px] flex items-center justify-center">
                   <Building2 className="w-5 h-5 text-[#F28C28]" />
                 </div>
               </div>
-              <span className="font-['Manrope'] font-extrabold text-2xl tracking-tight text-white">
-                Civic<span className="text-[#F28C28]">Connect</span>
-              </span>
+              <div>
+                <span className="font-['Manrope'] font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight block">
+                  Public <span className="text-[#F28C28]">Grievance</span>
+                </span>
+                <span className="text-xs font-medium text-slate-300 leading-tight block">
+                  and Civic Issue Reporting System
+                </span>
+              </div>
             </div>
 
             <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
@@ -142,7 +147,7 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-blue-400" />
-                <span>grievance@civicconnect.gov.in</span>
+                <span>grievance@pgcirs.gov.in</span>
               </div>
             </div>
 
@@ -163,7 +168,7 @@ export const Footer: React.FC = () => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#16A36A]" />
             <span>
-              CivicConnect India • Designed as a Production-Grade Smart City Grievance Redressal Architecture.
+              Public Grievance and Civic Issue Reporting System • Designed as a Production-Grade Smart City Grievance Redressal Architecture.
             </span>
           </div>
 

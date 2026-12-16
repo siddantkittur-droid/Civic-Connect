@@ -29,6 +29,8 @@ import {
   calculateResolutionSLA,
   detectDuplicateComplaints,
 } from '../../utils/complaintLogic';
+import { isValidCoordinates, formatCoordinate } from '../../utils/locationLogic';
+import { LocationPickerMap } from '../map/LocationPickerMap';
 
 export const ReportComplaintModal: React.FC = () => {
   const { complaints, addComplaint, setActiveView, setTrackingId, currentUser } = useCivic();
@@ -46,13 +48,27 @@ export const ReportComplaintModal: React.FC = () => {
   );
   const [imageBase64, setImageBase64] = useState<string>('');
   
-  // Location Fields
-  const [city, setCity] = useState<string>('Bengaluru');
-  const [ward, setWard] = useState<string>('Ward 82 (Indiranagar)');
-  const [address, setAddress] = useState<string>('100 Feet Road, near 12th Main Junction');
-  const [lat, setLat] = useState<number>(12.9716);
-  const [lng, setLng] = useState<number>(77.6412);
-  const [pincode, setPincode] = useState<string>('560038');
+  // Location State (never prefilled with a fake citizen GPS location)
+  const [locationState, setLocationState] = useState<ComplaintLocation>({
+    lat: 0,
+    lng: 0,
+    address: '',
+    formattedAddress: '',
+    buildingOrStreet: '',
+    locality: '',
+    villageOrTown: '',
+    ward: '',
+    city: '',
+    district: '',
+    state: '',
+    pincode: '',
+    country: '',
+    accuracyMeters: null,
+    source: 'manual',
+    capturedAt: '',
+  });
+  const [locationConfirmed, setLocationConfirmed] = useState<boolean>(false);
+  const [locationStepError, setLocationStepError] = useState<string | null>(null);
 
   // AI & Priority classification states
   const [aiAnalyzing, setAiAnalyzing] = useState<boolean>(false);
@@ -183,7 +199,7 @@ export const ReportComplaintModal: React.FC = () => {
       category,
       title,
       description,
-      location: { lat, lng, address, ward, city, pincode },
+      location: locationState,
     },
     complaints,
     350
@@ -191,11 +207,25 @@ export const ReportComplaintModal: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidCoordinates(locationState.lat, locationState.lng) || locationState.address.trim().length < 3) {
+      setLocationStepError('Please select a valid grievance location on the map and provide an address.');
+      setCurrentStep(3);
+      return;
+    }
+
     setIsSubmitting(true);
 
     const dept = suggestDepartment(category);
     const slaHours = calculateResolutionSLA(priority);
     const deadlineDate = new Date(Date.now() + slaHours * 3600 * 1000).toISOString();
+
+    const finalLocation: ComplaintLocation = {
+      ...locationState,
+      formattedAddress: locationState.formattedAddress || locationState.address,
+      ward: locationState.ward || locationState.locality || locationState.city || 'Municipal Ward',
+      city: locationState.city || locationState.villageOrTown || locationState.district || 'Bengaluru',
+      capturedAt: locationState.capturedAt || new Date().toISOString(),
+    };
 
     const created = addComplaint({
       title: title || `${category.replace('_', ' ').toUpperCase()} Reported`,
@@ -204,20 +234,13 @@ export const ReportComplaintModal: React.FC = () => {
       priority,
       priorityReason,
       status: 'Submitted',
-      location: {
-        lat,
-        lng,
-        address,
-        ward,
-        city,
-        pincode,
-      },
+      location: finalLocation,
       departmentId: dept.departmentId,
       departmentName: dept.departmentName,
       assignedOfficer: 'Zonal Quick Response Team Dispatcher',
       citizenName: currentUser?.name || 'Concerned Citizen',
       citizenPhone: currentUser?.phone || '+91 98450 XXXXX',
-      citizenEmail: currentUser?.email || 'citizen@civicconnect.gov.in',
+      citizenEmail: currentUser?.email || 'citizen@pgcirs.gov.in',
       photoUrl,
       slaHours,
       slaDeadline: deadlineDate,
@@ -313,9 +336,17 @@ export const ReportComplaintModal: React.FC = () => {
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 max-w-md mx-auto text-left text-xs space-y-2">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Ward & City:</span>
-                <span className="font-bold text-slate-800">{ward}, {city}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Location & City:</span>
+                <span className="font-bold text-slate-800 text-right">
+                  {locationState.ward || locationState.locality || locationState.city}, {locationState.city}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Coordinates:</span>
+                <span className="font-mono font-bold text-slate-800">
+                  {formatCoordinate(locationState.lat)}, {formatCoordinate(locationState.lng)}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Category:</span>
@@ -349,6 +380,25 @@ export const ReportComplaintModal: React.FC = () => {
                   setCurrentStep(1);
                   setTitle('');
                   setDescription('');
+                  setLocationConfirmed(false);
+                  setLocationState({
+                    lat: 0,
+                    lng: 0,
+                    address: '',
+                    formattedAddress: '',
+                    buildingOrStreet: '',
+                    locality: '',
+                    villageOrTown: '',
+                    ward: '',
+                    city: '',
+                    district: '',
+                    state: '',
+                    pincode: '',
+                    country: '',
+                    accuracyMeters: null,
+                    source: 'manual',
+                    capturedAt: '',
+                  });
                 }}
                 className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm"
               >
@@ -599,115 +649,187 @@ export const ReportComplaintModal: React.FC = () => {
               </div>
             )}
 
-            {/* STEP 3: Geographical Location & Ward Selection */}
+            {/* STEP 3: Geographical Location & Interactive Map Selection */}
             {currentStep === 3 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-lg font-bold text-[#10243A]">
-                    Step 3: Location & Municipal Ward
+                    Step 3: Live Location Detection & Pinpoint Map
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Specific addresses and landmark references allow field repair vehicles to locate the defect immediately.
+                    Detect your current GPS location, search an address, or click/drag the map marker to pinpoint the exact complaint spot.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* City Selector */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">City</label>
-                    <select
-                      value={city}
-                      onChange={(e) => {
-                        setCity(e.target.value);
-                        if (e.target.value === 'Bengaluru') {
-                          setWard('Ward 82 (Indiranagar)');
-                          setLat(12.9716);
-                          setLng(77.6412);
-                        } else if (e.target.value === 'New Delhi') {
-                          setWard('Ward 77 (Central Delhi)');
-                          setLat(28.6415);
-                          setLng(77.2409);
-                        } else if (e.target.value === 'Mumbai') {
-                          setWard('Ward K/E (Andheri East)');
-                          setLat(19.1136);
-                          setLng(72.8697);
-                        } else if (e.target.value === 'Pune') {
-                          setWard('Ward 12 (Shivajinagar)');
-                          setLat(18.5204);
-                          setLng(73.8567);
-                        }
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#F28C28]"
-                    >
-                      <option value="Bengaluru">Bengaluru (Karnataka)</option>
-                      <option value="New Delhi">New Delhi (NCT)</option>
-                      <option value="Mumbai">Mumbai (Maharashtra)</option>
-                      <option value="Pune">Pune (Maharashtra)</option>
-                      <option value="Hyderabad">Hyderabad (Telangana)</option>
-                      <option value="Mysuru">Mysuru (Karnataka)</option>
-                    </select>
+                {locationStepError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                    <span>{locationStepError}</span>
                   </div>
+                )}
 
-                  {/* Ward */}
+                <LocationPickerMap
+                  location={locationState}
+                  locationConfirmed={locationConfirmed}
+                  onLocationChange={(nextLoc, confirmed) => {
+                    setLocationStepError(null);
+                    setLocationState(nextLoc);
+                    setLocationConfirmed(confirmed);
+                  }}
+                />
+
+                {/* Editable Address Breakdown */}
+                <div className="space-y-4 pt-2 border-t border-slate-100">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">
-                      Municipal Ward / Division
+                    <label htmlFor="complaint-address-input" className="text-xs font-bold text-slate-700 block">
+                      Formatted Address / Street & Landmark <span className="text-red-500">*</span>
                     </label>
                     <input
+                      id="complaint-address-input"
                       type="text"
                       required
-                      value={ward}
-                      onChange={(e) => setWard(e.target.value)}
+                      value={locationState.address}
+                      onChange={(e) => {
+                        setLocationStepError(null);
+                        setLocationState((prev) => ({
+                          ...prev,
+                          address: e.target.value,
+                          formattedAddress: e.target.value,
+                        }));
+                      }}
+                      placeholder="Detected or searched address appears here (editable)"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#F28C28]"
                     />
                   </div>
-                </div>
 
-                {/* Street Address */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">
-                    Street Address & Landmark <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. 100 Feet Road, opposite Metro Pillar 124, Indiranagar"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#F28C28]"
-                  />
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-locality-input" className="text-xs font-bold text-slate-700 block">
+                        Locality / Area / Ward
+                      </label>
+                      <input
+                        id="complaint-locality-input"
+                        type="text"
+                        value={locationState.ward || locationState.locality || ''}
+                        onChange={(e) =>
+                          setLocationState((prev) => ({
+                            ...prev,
+                            ward: e.target.value,
+                            locality: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. Tilakwadi / Ward 82"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#F28C28]"
+                      />
+                    </div>
 
-                {/* Coordinates & Pincode */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">Latitude</label>
-                    <input
-                      type="number"
-                      step="any"
-                      value={lat}
-                      onChange={(e) => setLat(parseFloat(e.target.value))}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-city-input" className="text-xs font-bold text-slate-700 block">
+                        City / Town / Village <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="complaint-city-input"
+                        type="text"
+                        required
+                        value={locationState.city}
+                        onChange={(e) =>
+                          setLocationState((prev) => ({
+                            ...prev,
+                            city: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. Belagavi"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#F28C28]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-district-input" className="text-xs font-bold text-slate-700 block">
+                        District
+                      </label>
+                      <input
+                        id="complaint-district-input"
+                        type="text"
+                        value={locationState.district || ''}
+                        onChange={(e) =>
+                          setLocationState((prev) => ({
+                            ...prev,
+                            district: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. Belagavi District"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#F28C28]"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">Longitude</label>
-                    <input
-                      type="number"
-                      step="any"
-                      value={lng}
-                      onChange={(e) => setLng(parseFloat(e.target.value))}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">Pincode</label>
-                    <input
-                      type="text"
-                      value={pincode}
-                      onChange={(e) => setPincode(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-state-input" className="text-xs font-bold text-slate-700 block">
+                        State
+                      </label>
+                      <input
+                        id="complaint-state-input"
+                        type="text"
+                        value={locationState.state || ''}
+                        onChange={(e) =>
+                          setLocationState((prev) => ({
+                            ...prev,
+                            state: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. Karnataka"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#F28C28]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-pincode-input" className="text-xs font-bold text-slate-700 block">
+                        Postal PIN Code
+                      </label>
+                      <input
+                        id="complaint-pincode-input"
+                        type="text"
+                        value={locationState.pincode || ''}
+                        onChange={(e) =>
+                          setLocationState((prev) => ({
+                            ...prev,
+                            pincode: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. 590006"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#F28C28]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-lat-input" className="text-xs font-bold text-slate-700 block">
+                        Latitude
+                      </label>
+                      <input
+                        id="complaint-lat-input"
+                        type="text"
+                        readOnly
+                        value={isValidCoordinates(locationState.lat, locationState.lng) ? formatCoordinate(locationState.lat) : 'Not selected'}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="complaint-lng-input" className="text-xs font-bold text-slate-700 block">
+                        Longitude
+                      </label>
+                      <input
+                        id="complaint-lng-input"
+                        type="text"
+                        readOnly
+                        value={isValidCoordinates(locationState.lat, locationState.lng) ? formatCoordinate(locationState.lng) : 'Not selected'}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -723,8 +845,22 @@ export const ReportComplaintModal: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => setCurrentStep(4)}
-                    className="px-6 py-2.5 rounded-xl bg-[#F28C28] hover:bg-[#d9771a] text-white font-bold text-sm flex items-center gap-1.5 shadow-md"
+                    onClick={() => {
+                      if (!isValidCoordinates(locationState.lat, locationState.lng)) {
+                        setLocationStepError(
+                          'Please detect your current GPS location, search an address, or click the map to pin the complaint location.'
+                        );
+                        return;
+                      }
+                      if (locationState.address.trim().length < 3) {
+                        setLocationStepError('Please enter or fetch a readable complaint street address before continuing.');
+                        return;
+                      }
+                      setLocationStepError(null);
+                      setLocationConfirmed(true);
+                      setCurrentStep(4);
+                    }}
+                    className="px-6 py-2.5 rounded-xl bg-[#F28C28] hover:bg-[#d9771a] text-white font-bold text-sm flex items-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <span>Proceed to Review</span>
                     <ChevronRight className="w-4 h-4" />
@@ -813,10 +949,20 @@ export const ReportComplaintModal: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <span className="text-slate-400 block font-medium">Location</span>
-                      <span className="font-semibold text-slate-800">
-                        {address}, {ward}, {city} - {pincode}
+                    <div className="sm:col-span-2 space-y-1">
+                      <span className="text-slate-400 block font-medium">Verified Complaint Location</span>
+                      <span className="font-semibold text-slate-800 block">
+                        {locationState.formattedAddress || locationState.address}
+                        {locationState.city ? `, ${locationState.city}` : ''}
+                        {locationState.state ? `, ${locationState.state}` : ''}
+                        {locationState.pincode ? ` - ${locationState.pincode}` : ''}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500 block">
+                        Coordinates: {formatCoordinate(locationState.lat)}, {formatCoordinate(locationState.lng)} •{' '}
+                        {locationState.source === 'gps' ? 'GPS Detected' : 'Manual Map Selection'}
+                        {typeof locationState.accuracyMeters === 'number'
+                          ? ` (±${locationState.accuracyMeters} m)`
+                          : ''}
                       </span>
                     </div>
                   </div>

@@ -50,7 +50,7 @@ export const DepartmentDirectory: React.FC = () => {
               Participating Departments & Zonal Cells
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              CivicConnect interconnects 6 primary municipal line agencies under unified SLA benchmarks
+              The Public Grievance and Civic Issue Reporting System interconnects 6 primary municipal line agencies under unified SLA benchmarks
               to eliminate bureaucratic runaround and inter-departmental jurisdiction disputes.
             </p>
           </div>

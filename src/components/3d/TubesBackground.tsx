@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 
-// Preset color themes matching CivicConnect GovTech and Smart City aesthetics
+// Preset color themes matching Public Grievance and Civic Issue Reporting System aesthetics
 export const CIVIC_TUBE_PALETTES = {
   national: {
     name: 'Tiranga & Smart City (Default)',

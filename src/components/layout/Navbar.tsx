@@ -23,7 +23,8 @@ export const Navbar: React.FC = () => {
     language,
     setLanguage,
     currentUser,
-    setCurrentUser,
+    authLoading,
+    signOutUser,
     setAuthModalOpen,
     setAuthRole,
     t,
@@ -84,36 +85,31 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* Main Navbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6">
+        <div className="flex items-center justify-between gap-2 h-16 sm:h-20">
           {/* Logo & Emblem */}
           <button
             onClick={() => setActiveView('landing')}
-            className="flex items-center gap-3 text-left focus:outline-none group"
-            aria-label="CivicConnect Home"
+            className="flex items-center gap-2 text-left focus:outline-none group min-w-0 shrink-0 cursor-pointer"
+            aria-label="Public Grievance and Civic Issue Reporting System Home"
           >
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#F28C28] via-[#10243A] to-[#16A36A] p-[2px] shadow-md group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F28C28] via-[#10243A] to-[#16A36A] p-[2px] shadow-md group-hover:scale-105 transition-transform shrink-0">
               <div className="w-full h-full bg-[#071626] rounded-[10px] flex items-center justify-center">
-                <Building2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#F28C28]" />
+                <Building2 className="w-4 h-4 text-[#F28C28]" />
               </div>
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-['Manrope'] font-extrabold text-xl sm:text-2xl tracking-tight text-white">
-                  Civic<span className="text-[#F28C28]">Connect</span>
-                </span>
-                <span className="bg-[#16A36A]/20 text-[#16A36A] border border-[#16A36A]/30 text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wider">
-                  National
-                </span>
-              </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block tracking-wide">
-                Smart Public Grievance Portal
+            <div className="min-w-0">
+              <span className="font-['Manrope'] font-extrabold text-sm sm:text-[15px] tracking-tight text-white leading-tight whitespace-nowrap block">
+                Public <span className="text-[#F28C28]">Grievance</span>
+              </span>
+              <p className="text-[10px] font-medium text-slate-300 leading-tight tracking-tight truncate max-w-[145px] 2xl:max-w-none">
+                and Civic Issue Reporting System
               </p>
             </div>
           </button>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-0.5 min-w-0">
             {navLinks.map((link) => {
               const isActive = activeView === link.id;
               const Icon = link.icon;
@@ -121,13 +117,13 @@ export const Navbar: React.FC = () => {
                 <button
                   key={link.id}
                   onClick={() => setActiveView(link.id as any)}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
+                  className={`px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-white/10 text-white font-semibold'
                       : 'text-slate-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  {Icon && <Icon className="w-4 h-4 text-slate-400" />}
+                  {Icon && <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                   {link.label}
                 </button>
               );
@@ -135,12 +131,12 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Right Controls: Language Selector, Report Issue CTA, Auth */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
             {/* Language Selector Dropdown */}
             <div className="relative">
               <button
                 onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors"
+                className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer"
                 aria-label="Select Language"
               >
                 <Globe className="w-3.5 h-3.5 text-[#F28C28]" />
@@ -189,33 +185,39 @@ export const Navbar: React.FC = () => {
             {/* Primary Action: Report Issue Button */}
             <button
               onClick={() => setActiveView('report-issue')}
-              className="bg-gradient-to-r from-[#F28C28] to-[#E07912] hover:brightness-110 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-lg shadow-md shadow-[#F28C28]/20 flex items-center gap-1.5 transition-all transform active:scale-95 whitespace-nowrap shrink-0"
+              className="bg-gradient-to-r from-[#F28C28] to-[#E07912] hover:brightness-110 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg shadow-md shadow-[#F28C28]/20 flex items-center gap-1 transition-all transform active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-3.5 h-3.5" />
               <span>{t('reportAnIssue')}</span>
             </button>
 
             {/* User Profile or Login */}
-            {currentUser ? (
-              <div className="flex items-center gap-2">
+            {authLoading ? (
+              <div className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 whitespace-nowrap">
+                Checking session...
+              </div>
+            ) : currentUser ? (
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() =>
                     setActiveView(currentUser.role === 'admin' ? 'admin-dashboard' : 'citizen-portal')
                   }
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white whitespace-nowrap"
                   title="Open Dashboard"
                 >
-                  <User className="w-3.5 h-3.5 text-[#16A36A]" />
-                  <span className="max-w-[100px] truncate">{currentUser.name.split(' ')[0]}</span>
+                  <User className="w-3.5 h-3.5 text-[#16A36A] shrink-0" />
+                  <span className="max-w-[80px] truncate">
+                    {(currentUser.name || 'Citizen').split(' ')[0]}
+                  </span>
                   <span className="text-[10px] bg-white/10 px-1 rounded text-slate-300 capitalize">
                     {currentUser.role}
                   </span>
                 </button>
                 <button
                   onClick={() => {
-                    setCurrentUser(null);
+                    void signOutUser();
                   }}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors"
+                  className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors shrink-0"
                   title="Sign Out"
                   aria-label="Sign Out"
                 >
@@ -223,15 +225,27 @@ export const Navbar: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={() => {
-                  setAuthRole('citizen');
-                  setAuthModalOpen(true);
-                }}
-                className="px-3 py-2 rounded-lg text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10"
-              >
-                {t('loginRegister')}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => {
+                    setAuthRole('citizen');
+                    setAuthModalOpen(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 whitespace-nowrap cursor-pointer"
+                >
+                  {t('loginRegister')}
+                </button>
+                <button
+                  onClick={() => {
+                    setAuthRole('admin');
+                    setAuthModalOpen(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#F28C28] hover:text-white bg-[#F28C28]/10 hover:bg-[#F28C28]/20 border border-[#F28C28]/30 flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                >
+                  <Shield className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('adminSignIn')}</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -301,27 +315,36 @@ export const Navbar: React.FC = () => {
           <div className="pt-2 flex items-center justify-between border-t border-white/10">
             {currentUser ? (
               <div className="flex items-center justify-between w-full">
-                <span className="text-xs text-slate-300">
-                  Logged in as <strong className="text-white">{currentUser.name}</strong> ({currentUser.role})
-                </span>
                 <button
-                  onClick={() => setCurrentUser(null)}
-                  className="text-xs text-red-400 hover:underline"
+                  onClick={() => {
+                    setActiveView(currentUser.role === 'admin' ? 'admin-dashboard' : 'citizen-portal');
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-xs text-slate-300 hover:text-white text-left"
+                >
+                  Signed in as <strong className="text-white">{currentUser.name || 'Citizen'}</strong> ({currentUser.role})
+                </button>
+                <button
+                  onClick={() => {
+                    void signOutUser();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-xs text-red-400 hover:underline font-semibold"
                 >
                   Sign Out
                 </button>
               </div>
             ) : (
-              <div className="flex gap-2 w-full">
+              <div className="grid grid-cols-2 gap-2 w-full">
                 <button
                   onClick={() => {
                     setAuthRole('citizen');
                     setAuthModalOpen(true);
                     setMobileMenuOpen(false);
                   }}
-                  className="flex-1 py-2 text-center text-xs font-semibold bg-white/10 rounded-lg text-white"
+                  className="py-2.5 px-2 text-center text-xs font-semibold bg-[#F28C28] hover:bg-[#d9771a] rounded-lg text-white cursor-pointer"
                 >
-                  Citizen Login
+                  {t('loginRegister')}
                 </button>
                 <button
                   onClick={() => {
@@ -329,9 +352,10 @@ export const Navbar: React.FC = () => {
                     setAuthModalOpen(true);
                     setMobileMenuOpen(false);
                   }}
-                  className="flex-1 py-2 text-center text-xs font-semibold bg-[#10243A] border border-white/20 rounded-lg text-amber-400"
+                  className="py-2.5 px-2 text-center text-xs font-semibold bg-white/10 hover:bg-white/15 border border-[#F28C28]/40 rounded-lg text-[#F28C28] flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  Officer Portal
+                  <Shield className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('adminSignIn')}</span>
                 </button>
               </div>
             )}

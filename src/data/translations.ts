@@ -2,7 +2,7 @@ import { SupportedLanguage } from '../types';
 
 export const translations: Record<SupportedLanguage, Record<string, string>> = {
   en: {
-    appName: 'CivicConnect',
+    appName: 'Public Grievance and Civic Issue Reporting System',
     tagline: 'Your City. Your Voice. Our Responsibility.',
     heroSubtitle:
       'From potholes to public sanitation, report civic problems, track their progress in real-time, and help build cleaner, safer and smarter Indian communities.',
@@ -19,6 +19,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     adminDashboard: 'Official Dashboard',
     citizenPortal: 'Citizen Portal',
     loginRegister: 'Citizen Sign In',
+    adminSignIn: 'Admin Sign In',
     demoNotice: 'Illustrative Demo Data – Not Official Government Statistics.',
     
     // Stats
@@ -74,7 +75,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     prioLow: 'Low',
   },
   kn: {
-    appName: 'ಸಿವಿಕ್ ಕನೆಕ್ಟ್',
+    appName: 'ಸಾರ್ವಜನಿಕ ಕುಂದುಕೊರತೆ ಮತ್ತು ನಾಗರಿಕ ಸಮಸ್ಯೆ ವರದಿ ವ್ಯವಸ್ಥೆ',
     tagline: 'ನಿಮ್ಮ ನಗರ. ನಿಮ್ಮ ಧ್ವನಿ. ನಮ್ಮ ಜವಾಬ್ದಾರಿ.',
     heroSubtitle:
       'ಗುಂಡಿಗಳಿಂದ ಹಿಡಿದು ನೈರ್ಮಲ್ಯದವರೆಗೆ, ನಾಗರಿಕ ಸಮಸ್ಯೆಗಳನ್ನು ವರದಿ ಮಾಡಿ, ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ಪಾರದರ್ಶಕವಾಗಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ ಮತ್ತು ಸ್ವಚ್ಛ, ಸುರಕ್ಷಿತ ನಗರಗಳನ್ನು ನಿರ್ಮಿಸಲು ನೆರವಾಗಿ.',
@@ -91,6 +92,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     adminDashboard: 'ಅಧಿಕಾರಿಗಳ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
     citizenPortal: 'ನಾಗರಿಕ ಪೋರ್ಟಲ್',
     loginRegister: 'ನಾಗರಿಕ ಲಾಗಿನ್',
+    adminSignIn: 'ಅಧಿಕಾರಿ ಲಾಗಿನ್',
     demoNotice: 'ಉದಾಹರಣೆಯ ಡೆಮೊ ಮಾಹಿತಿ – ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಅಂಕಿಅಂಶಗಳಲ್ಲ.',
     
     statTotal: 'ದಾಖಲಾದ ಒಟ್ಟು ದೂರುಗಳು',
@@ -139,7 +141,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     prioLow: 'ಸಾಮಾನ್ಯ',
   },
   hi: {
-    appName: 'सिविक कनेक्ट',
+    appName: 'जन शिकायत एवं नागरिक समस्या रिपोर्टिंग प्रणाली',
     tagline: 'आपका शहर. आपकी आवाज़. हमारी ज़िम्मेदारी.',
     heroSubtitle:
       'सड़क के गड्ढों से लेकर सार्वजनिक स्वच्छता तक, नागरिक समस्याओं की रिपोर्ट करें, उनकी प्रगति को ट्रैक करें और अपने शहर को स्वच्छ, सुरक्षित और स्मार्ट बनाएं।',
@@ -156,6 +158,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     adminDashboard: 'अधिकारी डैशबोर्ड',
     citizenPortal: 'नागरिक पोर्टल',
     loginRegister: 'नागरिक लॉगिन',
+    adminSignIn: 'अधिकारी लॉगिन',
     demoNotice: 'प्रदर्शन हेतु नमूना डेटा – आधिकारिक सरकारी आंकड़े नहीं।',
     
     statTotal: 'कुल दर्ज शिकायतें',

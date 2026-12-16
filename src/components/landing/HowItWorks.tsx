@@ -60,7 +60,7 @@ export const HowItWorks: React.FC = () => {
           </div>
           
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#10243A] tracking-tight">
-            How CivicConnect Works
+            How the Public Grievance and Civic Issue Reporting System Works
           </h2>
           
           <p className="text-slate-600 text-base sm:text-lg">

@@ -18,8 +18,16 @@ import {
   Eye,
   FileSpreadsheet,
   FileText,
-  UserCheck,
+  Users,
+  Bell,
+  Mail,
+  MessageSquare,
+  RefreshCw,
 } from 'lucide-react';
+import { authFetch } from '../../lib/firebase';
+import type { ComplaintNotificationRecord, UserProfile } from '../../types';
+import { AdminComplaintMap } from '../map/AdminComplaintMap';
+import { formatCoordinate, isValidCoordinates } from '../../utils/locationLogic';
 import {
   BarChart,
   Bar,
@@ -51,6 +59,58 @@ export const AdminDashboard: React.FC = () => {
     'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
   );
   const [modalOfficer, setModalOfficer] = useState('Er. M. Shivakumar (Executive Engineer)');
+  const [showUserDirectory, setShowUserDirectory] = useState(false);
+  const [managedUsers, setManagedUsers] = useState<UserProfile[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [focusedComplaintId, setFocusedComplaintId] = useState<string | null>(null);
+  const [complaintNotifications, setComplaintNotifications] = useState<ComplaintNotificationRecord[]>([]);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [retryingNotificationId, setRetryingNotificationId] = useState<string | null>(null);
+  const adminMapSectionRef = React.useRef<HTMLDivElement | null>(null);
+
+  const handleFocusOnMap = (complaintId: string) => {
+    setFocusedComplaintId(complaintId);
+    setSelectedComplaint(null);
+    window.setTimeout(() => {
+      adminMapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  };
+
+  const loadManagedUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const res = await authFetch('/api/admin/users');
+      if (res.ok) {
+        const data = (await res.json()) as { users: UserProfile[] };
+        setManagedUsers(data.users || []);
+      } else {
+        showToast('Unable to load user directory.', 'error');
+      }
+    } catch {
+      showToast('Failed to fetch user directory.', 'error');
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const handleToggleUserRole = async (targetUser: UserProfile) => {
+    const nextRole = targetUser.role === 'admin' ? 'citizen' : 'admin';
+    try {
+      const res = await authFetch(`/api/admin/users/${encodeURIComponent(targetUser.uid)}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const data = (await res.json()) as { user?: UserProfile; error?: string };
+      if (!res.ok || !data.user) {
+        showToast(data.error || 'Role update denied.', 'error');
+        return;
+      }
+      setManagedUsers((prev) => prev.map((u) => (u.uid === targetUser.uid ? data.user! : u)));
+      showToast(`${data.user.name || 'User'} updated to ${nextRole}`, 'success');
+    } catch {
+      showToast('Unable to update user role.', 'error');
+    }
+  };
 
   // Filter complaints
   const filtered = complaints.filter((c) => {
@@ -120,7 +180,7 @@ export const AdminDashboard: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `CivicConnect_Grievances_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Public_Grievance_Civic_Issues_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -130,6 +190,57 @@ export const AdminDashboard: React.FC = () => {
   // Handle Print/PDF Report
   const handlePrintReport = () => {
     window.print();
+  };
+
+  const loadComplaintNotifications = async (complaintId: string) => {
+    setLoadingNotifications(true);
+    try {
+      const res = await authFetch(`/api/admin/complaints/${encodeURIComponent(complaintId)}/notifications`);
+      if (res.ok) {
+        const data = (await res.json()) as { notifications?: ComplaintNotificationRecord[] };
+        setComplaintNotifications(data.notifications || []);
+      } else {
+        setComplaintNotifications([]);
+      }
+    } catch {
+      setComplaintNotifications([]);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  const handleRetryNotification = async (notificationId: string) => {
+    setRetryingNotificationId(notificationId);
+    try {
+      const res = await authFetch(`/api/admin/notifications/${encodeURIComponent(notificationId)}/retry`, {
+        method: 'POST',
+      });
+      const data = (await res.json()) as {
+        retried?: boolean;
+        message?: string;
+        notification?: ComplaintNotificationRecord;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(data.error || 'Could not retry notification.', 'error');
+        return;
+      }
+      if (data.notification) {
+        setComplaintNotifications((prev) =>
+          prev.map((n) => (n.id === notificationId ? data.notification! : n))
+        );
+        showToast(
+          data.notification.deliveryStatus === 'Sent'
+            ? 'Notification delivered successfully.'
+            : data.notification.failureReason || 'Retry attempted; delivery failed.',
+          data.notification.deliveryStatus === 'Sent' ? 'success' : 'error'
+        );
+      }
+    } catch {
+      showToast('Unable to retry notification right now.', 'error');
+    } finally {
+      setRetryingNotificationId(null);
+    }
   };
 
   // Open Edit Modal
@@ -142,6 +253,7 @@ export const AdminDashboard: React.FC = () => {
         'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
     );
     setModalOfficer(c.assignedOfficer || 'Er. M. Shivakumar (Executive Engineer)');
+    void loadComplaintNotifications(c.id);
   };
 
   const handleSaveModal = (e: React.FormEvent) => {
@@ -182,7 +294,18 @@ export const AdminDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                const next = !showUserDirectory;
+                setShowUserDirectory(next);
+                if (next) void loadManagedUsers();
+              }}
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/15 cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-amber-300" />
+              <span>{showUserDirectory ? 'Hide User Directory' : 'Manage Users & Roles'}</span>
+            </button>
             <button
               onClick={handleExportCSV}
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 border border-white/15"
@@ -199,6 +322,74 @@ export const AdminDashboard: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {showUserDirectory && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[#10243A]">Authorized Users & Role Access Control</h2>
+                <p className="text-xs text-slate-500">
+                  Manage verified Citizen and Municipal Administrator accounts stored in PostgreSQL.
+                </p>
+              </div>
+              <button
+                onClick={() => void loadManagedUsers()}
+                className="text-xs font-bold text-[#10243A] hover:text-[#F28C28]"
+              >
+                {loadingUsers ? 'Refreshing...' : 'Refresh'}
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="py-2 pr-3">Name</th>
+                    <th className="py-2 pr-3">Contact</th>
+                    <th className="py-2 pr-3">Provider</th>
+                    <th className="py-2 pr-3">Role</th>
+                    <th className="py-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {managedUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-4 text-center text-slate-400">
+                        {loadingUsers ? 'Loading verified user records...' : 'No registered accounts found yet.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    managedUsers.map((u) => (
+                      <tr key={u.uid}>
+                        <td className="py-2.5 pr-3 font-semibold text-[#10243A]">{u.name || 'Pending Profile'}</td>
+                        <td className="py-2.5 pr-3 text-slate-600">{u.email || u.phone || '—'}</td>
+                        <td className="py-2.5 pr-3 uppercase font-mono text-[10px]">{u.authProvider}</td>
+                        <td className="py-2.5 pr-3">
+                          <span
+                            className={`px-2 py-0.5 rounded font-bold text-[10px] uppercase ${
+                              u.role === 'admin'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            onClick={() => void handleToggleUserRole(u)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-[#10243A]"
+                          >
+                            {u.role === 'admin' ? 'Revoke Admin' : 'Grant Admin'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* 6 Key Operational KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
@@ -295,6 +486,41 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
+        </div>
+
+        {/* Geographic Complaint Map (Red / Orange / Green Status Markers) */}
+        <div
+          ref={adminMapSectionRef}
+          className="bg-white rounded-2xl shadow-xl border border-slate-200 p-5 space-y-3"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[#10243A] flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#F28C28]" />
+                <span>Geographic Grievance Operations Map</span>
+              </h2>
+              <p className="text-xs text-slate-500">
+                Inspect saved citizen complaint locations across wards. Click any marker to review its details.
+              </p>
+            </div>
+            {focusedComplaintId && (
+              <button
+                type="button"
+                onClick={() => setFocusedComplaintId(null)}
+                className="text-xs font-semibold text-[#10243A] hover:text-[#F28C28] self-start sm:self-auto"
+              >
+                Show All Locations
+              </button>
+            )}
+          </div>
+
+          <AdminComplaintMap
+            complaints={filtered}
+            focusedComplaintId={focusedComplaintId}
+            onSelectComplaint={(c) => openEditModal(c)}
+            heightClassName="h-72 sm:h-96"
+            showLegend={true}
+          />
         </div>
 
         {/* Complaint Management & Filterable Table */}
@@ -419,13 +645,24 @@ export const AdminDashboard: React.FC = () => {
                     </td>
 
                     <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => openEditModal(item)}
-                        className="px-2.5 py-1 rounded bg-[#10243A] text-white hover:bg-[#163353] text-[11px] font-bold inline-flex items-center gap-1 shadow-sm"
-                      >
-                        <Edit className="w-3 h-3 text-[#F28C28]" />
-                        <span>Manage</span>
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleFocusOnMap(item.id)}
+                          className="px-2 py-1 rounded border border-slate-300 bg-white text-[#10243A] hover:bg-slate-100 text-[11px] font-semibold inline-flex items-center gap-1"
+                          title="View saved location on map"
+                        >
+                          <MapPin className="w-3 h-3 text-[#F28C28]" />
+                          <span>Map</span>
+                        </button>
+                        <button
+                          onClick={() => openEditModal(item)}
+                          className="px-2.5 py-1 rounded bg-[#10243A] text-white hover:bg-[#163353] text-[11px] font-bold inline-flex items-center gap-1 shadow-sm"
+                        >
+                          <Edit className="w-3 h-3 text-[#F28C28]" />
+                          <span>Manage</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -463,12 +700,64 @@ export const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveModal} className="p-6 space-y-4 text-xs text-slate-700">
+            <form onSubmit={handleSaveModal} className="p-6 space-y-4 text-xs text-slate-700 max-h-[82vh] overflow-y-auto">
               
               <div>
                 <span className="text-slate-400 block font-medium">Issue Title:</span>
                 <span className="font-bold text-slate-900 text-sm">{selectedComplaint.title}</span>
-                <p className="text-[11px] text-slate-500 mt-0.5">{selectedComplaint.location.address}</p>
+              </div>
+
+              {/* Saved Geographical Location & Map Preview */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Saved Grievance Location
+                    </span>
+                    <p className="font-semibold text-[#10243A]">
+                      {selectedComplaint.location.formattedAddress || selectedComplaint.location.address}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      {[
+                        selectedComplaint.location.city,
+                        selectedComplaint.location.district,
+                        selectedComplaint.location.state,
+                        selectedComplaint.location.pincode,
+                        selectedComplaint.location.country,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-600">
+                      Lat/Lng: {formatCoordinate(selectedComplaint.location.lat)},{' '}
+                      {formatCoordinate(selectedComplaint.location.lng)} •{' '}
+                      {selectedComplaint.location.source === 'gps' ? 'GPS' : 'Manual'}
+                      {typeof selectedComplaint.location.accuracyMeters === 'number'
+                        ? ` (±${selectedComplaint.location.accuracyMeters}m)`
+                        : ''}
+                    </p>
+                  </div>
+
+                  {isValidCoordinates(selectedComplaint.location.lat, selectedComplaint.location.lng) && (
+                    <button
+                      type="button"
+                      onClick={() => handleFocusOnMap(selectedComplaint.id)}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-[#10243A] hover:bg-[#163353] text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                    >
+                      <MapPin className="w-3 h-3 text-[#F28C28]" />
+                      <span>View Location on Map</span>
+                    </button>
+                  )}
+                </div>
+
+                {isValidCoordinates(selectedComplaint.location.lat, selectedComplaint.location.lng) && (
+                  <AdminComplaintMap
+                    complaints={[selectedComplaint]}
+                    focusedComplaintId={selectedComplaint.id}
+                    heightClassName="h-40"
+                    showLegend={false}
+                  />
+                )}
               </div>
 
               {/* Status Selector */}
@@ -526,6 +815,97 @@ export const AdminDashboard: React.FC = () => {
                   <span className="text-[10px] text-emerald-700 block">
                     Photographic evidence will be displayed publicly on the citizen tracking portal.
                   </span>
+                </div>
+              )}
+
+              {/* Resolution Notification Delivery Status */}
+              {(selectedComplaint.status === 'Resolved' || complaintNotifications.length > 0 || loadingNotifications) && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Bell className="w-3.5 h-3.5 text-[#10243A]" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                        Notification Delivery Status
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loadComplaintNotifications(selectedComplaint.id)}
+                      className="text-[10px] font-semibold text-[#10243A] hover:text-[#F28C28] inline-flex items-center gap-1"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${loadingNotifications ? 'animate-spin' : ''}`} />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+
+                  {loadingNotifications ? (
+                    <p className="text-[11px] text-slate-500">Loading delivery logs...</p>
+                  ) : complaintNotifications.length === 0 ? (
+                    <p className="text-[11px] text-slate-500">
+                      No resolution notifications dispatched yet for this ticket.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {complaintNotifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-start justify-between gap-2"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {n.notificationType === 'email' ? (
+                                <Mail className="w-3 h-3 text-blue-600" />
+                              ) : n.notificationType === 'sms' ? (
+                                <MessageSquare className="w-3 h-3 text-[#F28C28]" />
+                              ) : (
+                                <Bell className="w-3 h-3 text-[#16A36A]" />
+                              )}
+                              <span className="font-bold uppercase text-[10px] text-[#10243A]">
+                                {n.notificationType === 'in_app' ? 'Portal Inbox' : n.notificationType}
+                              </span>
+                              <span className="text-[11px] text-slate-600 truncate">
+                                ({n.recipientMasked})
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                  n.deliveryStatus === 'Sent'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : n.deliveryStatus === 'Failed'
+                                    ? 'bg-red-100 text-red-700'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {n.deliveryStatus}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              {n.sentAt
+                                ? `Sent: ${new Date(n.sentAt).toLocaleString('en-IN')}`
+                                : `Created: ${new Date(n.createdAt).toLocaleString('en-IN')}`}
+                              {n.providerName ? ` • ${n.providerName}` : ''}
+                            </div>
+                            {n.failureReason && (
+                              <p className="text-[10px] text-red-600 break-words">
+                                Reason: {n.failureReason}
+                              </p>
+                            )}
+                          </div>
+
+                          {n.deliveryStatus === 'Failed' &&
+                            (n.notificationType === 'email' || n.notificationType === 'sms') && (
+                              <button
+                                type="button"
+                                disabled={retryingNotificationId === n.id}
+                                onClick={() => void handleRetryNotification(n.id)}
+                                className="shrink-0 px-2.5 py-1 rounded-lg bg-[#10243A] hover:bg-[#163353] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                {retryingNotificationId === n.id ? 'Retrying...' : 'Retry'}
+                              </button>
+                            )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

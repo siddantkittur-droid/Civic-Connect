@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCivic } from '../../context/CivicContext';
 import {
   Search,
@@ -25,6 +25,12 @@ export const ComplaintTracker: React.FC = () => {
   const [searchInput, setSearchInput] = useState<string>(trackingId || 'CC-KA-BLR-2026-8492');
   const [rating, setRating] = useState<number>(5);
   const [feedbackComment, setFeedbackComment] = useState<string>('');
+
+  useEffect(() => {
+    if (trackingId) {
+      setSearchInput(trackingId);
+    }
+  }, [trackingId]);
 
   const activeComplaint = complaints.find(
     (c) => c.id.toLowerCase() === searchInput.trim().toLowerCase()
